@@ -102,8 +102,11 @@ jobs:
       - name: Debug lib tests (temporary)
         continue-on-error: true
         run: |
-          cargo test --all-features --lib -- --test-threads=1 2>&1 | tail -40
-          ulimit -c 0; gdb --version || true
+          sudo apt-get install -y -qq gdb >/dev/null
+          cargo test --all-features --lib --no-run
+          bin=$(ls -t target/debug/deps/forc_pub-* | grep -v '\.d$' | head -1)
+          ldd "$bin" | grep -Ei 'ssl|crypto|pq|git' || true
+          gdb -batch -ex run -ex bt -ex 'info sharedlibrary' --args "$bin" authentication_errors_are_not_retried --test-threads=1 2>&1 | tail -80
       - name: Run tests
         uses: actions-rs/cargo@v1
         with:
